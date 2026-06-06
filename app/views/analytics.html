@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Analytics - Membership Management</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script>
+        window.addEventListener('DOMContentLoaded', function() {
+            initSocietyChart();
+            initPositionChart();
+            initGenderChart();
+        });
+
+        // Society Distribution Bar Chart
+        function initSocietyChart() {
+            const ctx = document.getElementById('societyChart');
+            if (!ctx) return;
+            
+            const chartData = {{ chart_data | tojson }};
+            const societies = Object.keys(chartData).sort();
+            const counts = societies.map(s => chartData[s]);
+            
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: societies,
+                    datasets: [{
+                        label: 'Number of Members',
+                        data: counts,
+                        backgroundColor: [
+                            'rgba(59, 130, 246, 0.9)',
+                            'rgba(139, 92, 246, 0.9)',
+                            'rgba(16, 185, 129, 0.9)',
+                            'rgba(245, 158, 11, 0.9)',
+                            'rgba(239, 68, 68, 0.9)',
+                            'rgba(236, 72, 153, 0.9)'
+                        ],
+                        borderColor: [
+                            'rgba(59, 130, 246, 1)',
+                            'rgba(139, 92, 246, 1)',
+                            'rgba(16, 185, 129, 1)',
+                            'rgba(245, 158, 11, 1)',
+                            'rgba(239, 68, 68, 1)',
+                            'rgba(236, 72, 153, 1)'
+                        ],
+                        borderWidth: 3,
+                        borderRadius: 12,
+                        barThickness: 50
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        title: {
+                            display: true,
+                            text: 'Members per Society',
+                            font: {
+                                size: 20,
+                                weight: 'bold',
+                                family: 'Inter'
+                            },
+                            padding: 20,
+                            color: '#1e293b'
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            padding: 12,
+                            titleFont: {
+                                size: 14,
+                                weight: 'bold'
+                            },
+                            bodyFont: {
+                                size: 13
+                            },
+                            callbacks: {
+                                label: function(context) {
+                                    return context.parsed.y + ' member' + (context.parsed.y !== 1 ? 's' : '');
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1,
+                                font: {
+                                    size: 12,
+                                    family: 'Inter'
+                                }
+                            },
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            },
+                            title: {
+                                display: true,
+                                text: 'Number of Members',
+                                font: {
+                                    size: 14,
+                                    weight: 'bold',
+                                    family: 'Inter'
+                                }
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                font: {
+                                    size: 11,
+                                    family: 'Inter'
+                                },
+                                maxRotation: 45,
+                                minRotation: 45
+                            },
+                            grid: {
+                                display: false
+                            },
+                            title: {
+                                display: true,
+                                text: 'Society Name',
+                                font: {
+                                    size: 14,
+                                    weight: 'bold',
+                                    family: 'Inter'
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Position Distribution Doughnut Chart
+        function initPositionChart() {
+            const ctx = document.getElementById('positionChart');
+            if (!ctx) return;
+            
+            const positionData = {{ position_counts | tojson }};
+            const positions = Object.keys(positionData);
+            const counts = Object.values(positionData);
+            
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: positions,
+                    datasets: [{
+                        data: counts,
+                        backgroundColor: [
+                            'rgba(59, 130, 246, 0.9)',
+                            'rgba(139, 92, 246, 0.9)',
+                            'rgba(16, 185, 129, 0.9)',
+                            'rgba(245, 158, 11, 0.9)',
+                            'rgba(239, 68, 68, 0.9)',
+                            'rgba(236, 72, 153, 0.9)',
+                            'rgba(14, 165, 233, 0.9)'
+                        ],
+                        borderColor: '#ffffff',
+                        borderWidth: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: {
+                                font: {
+                                    size: 12,
+                                    family: 'Inter'
+                                },
+                                padding: 15,
+                                usePointStyle: true,
+                                pointStyle: 'circle'
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: 'Position Distribution',
+                            font: {
+                                size: 20,
+                                weight: 'bold',
+                                family: 'Inter'
+                            },
+                            padding: 20,
+                            color: '#1e293b'
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            padding: 12,
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.parsed || 0;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = ((value / total) * 100).toFixed(1);
+                                    return label + ': ' + value + ' (' + percentage + '%)';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Gender Distribution Pie Chart
+        function initGenderChart() {
+            const ctx = document.getElementById('genderChart');
+            if (!ctx) return;
+            
+            const genderData = {{ gender_counts | tojson }};
+            const genders = Object.keys(genderData);
+            const counts = Object.values(genderData);
+            
+            new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: genders,
+                    datasets: [{
+                        data: counts,
+                        backgroundColor: [
+                            'rgba(59, 130, 246, 0.9)',
+                            'rgba(236, 72, 153, 0.9)',
+                            'rgba(139, 92, 246, 0.9)'
+                        ],
+                        borderColor: '#ffffff',
+                        borderWidth: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: {
+                                    size: 13,
+                                    family: 'Inter',
+                                    weight: '500'
+                                },
+                                padding: 20,
+                                usePointStyle: true,
+                                pointStyle: 'circle'
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: 'Gender Distribution',
+                            font: {
+                                size: 20,
+                                weight: 'bold',
+                                family: 'Inter'
+                            },
+                            padding: 20,
+                            color: '#1e293b'
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            padding: 12,
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.parsed || 0;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = ((value / total) * 100).toFixed(1);
+                                    return label + ': ' + value + ' (' + percentage + '%)';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</head>
+<body>
+
+<div class="main-container">
+    <!-- Header -->
+    <div class="header">
+        <div class="header-left">
+            <h2>📊 Analytics Dashboard</h2>
+            <p class="header-subtitle">Visual insights into membership data</p>
+        </div>
+        <div class="header-right">
+            <a href="/home" class="btn btn-analytics">🏠 Back to Home</a>
+            <form action="/logout" method="get" style="display: inline;">
+                <button type="submit" class="btn btn-secondary">🚪 Logout</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-card-icon blue">👥</div>
+            <div class="stat-card-content">
+                <h4>Total Members</h4>
+                <p class="stat-number">{{total_members}}</p>
+                <span class="stat-label">Across all societies</span>
+            </div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-card-icon purple">🏢</div>
+            <div class="stat-card-content">
+                <h4>Active Societies</h4>
+                <p class="stat-number">{{societies|length}}</p>
+                <span class="stat-label">UMT societies</span>
+            </div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-card-icon green">📋</div>
+            <div class="stat-card-content">
+                <h4>Positions</h4>
+                <p class="stat-number">{{positions|length}}</p>
+                <span class="stat-label">Different roles</span>
+            </div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-card-icon orange">⭐</div>
+            <div class="stat-card-content">
+                <h4>Most Popular</h4>
+                <p class="stat-number-small">
+                    {% set max_society = chart_data.items()|max(attribute=1) %}
+                    {{max_society[0]|truncate(12, True, '...')}}
+                </p>
+                <span class="stat-label">{{max_society[1]}} members</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="charts-section">
+        <!-- Society Distribution Chart (Full Width) -->
+        <div class="chart-card full-width">
+            <canvas id="societyChart"></canvas>
+        </div>
+
+        <!-- Position and Gender Charts (Side by Side) -->
+        <div class="chart-card half-width">
+            <canvas id="positionChart"></canvas>
+        </div>
+        
+        <div class="chart-card half-width">
+            <canvas id="genderChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Data Table Section -->
+    <div class="analytics-table-section">
+        <div class="table-header">
+            <h3>📈 Detailed Breakdown</h3>
+            <p>Member counts by society</p>
+        </div>
+        <div class="analytics-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Society Name</th>
+                        <th>Member Count</th>
+                        <th>Percentage</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for society in societies %}
+                    {% set count = chart_data.get(society, 0) %}
+                    {% set percentage = (count / total_members * 100) if total_members > 0 else 0 %}
+                    <tr>
+                        <td><strong>{{society}}</strong></td>
+                        <td>
+                            <span class="count-badge">{{count}}</span>
+                        </td>
+                        <td>
+                            <div class="progress-bar-container">
+                                <div class="progress-bar" style="width: {{percentage}}%"></div>
+                                <span class="progress-text">{{percentage|round(1)}}%</span>
+                            </div>
+                        </td>
+                        <td>
+                            {% if count > 0 %}
+                            <span class="status-badge active">Active</span>
+                            {% else %}
+                            <span class="status-badge inactive">No Members</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+</body>
+</html>

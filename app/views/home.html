@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Membership Management - Home</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        function toggle(id) {
+            const element = document.getElementById(id);
+            element.classList.toggle("hidden");
+            
+            // Smooth scroll to element when opened
+            if (!element.classList.contains("hidden")) {
+                setTimeout(() => {
+                    element.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }, 100);
+            }
+        }
+
+        function confirmDelete(studentId) {
+            if (confirm("⚠️ Are you sure you want to delete the member with Student ID: " + studentId + "?\n\nThis action cannot be undone.")) {
+                document.getElementById('delete-form-' + studentId).submit();
+            }
+        }
+
+        // Sorting functionality
+        function sortTable(criteria) {
+            const table = document.getElementById("resultsTable");
+            const tbody = table.getElementsByTagName("tbody")[0];
+            const rows = Array.from(tbody.getElementsByTagName("tr"));
+            
+            rows.sort((a, b) => {
+                let aValue, bValue;
+                
+                if (criteria === "gender") {
+                    aValue = a.cells[2].textContent.trim();
+                    bValue = b.cells[2].textContent.trim();
+                    return aValue.localeCompare(bValue);
+                } 
+                else if (criteria === "position-asc") {
+                    aValue = a.cells[4].textContent.trim();
+                    bValue = b.cells[4].textContent.trim();
+                    return aValue.localeCompare(bValue);
+                } 
+                else if (criteria === "position-desc") {
+                    aValue = a.cells[4].textContent.trim();
+                    bValue = b.cells[4].textContent.trim();
+                    return bValue.localeCompare(aValue);
+                }
+                else if (criteria === "name") {
+                    aValue = a.cells[1].textContent.trim();
+                    bValue = b.cells[1].textContent.trim();
+                    return aValue.localeCompare(bValue);
+                }
+                return 0;
+            });
+            
+            rows.forEach(row => tbody.appendChild(row));
+        }
+
+        // Auto-scroll to message if exists
+        window.addEventListener('DOMContentLoaded', function() {
+            const message = document.querySelector('.message');
+            if (message) {
+                message.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        });
+    </script>
+</head>
+<body>
+
+<div class="main-container">
+    <!-- Header with Navigation -->
+    <div class="header">
+        <div class="header-left">
+            <h2>🎓 Society Membership Management</h2>
+            <p class="header-subtitle">Manage student societies with ease</p>
+        </div>
+        <div class="header-right">
+            <a href="/analytics" class="btn btn-analytics">📊 Analytics</a>
+            <form action="/logout" method="get" style="display: inline;">
+                <button type="submit" class="btn btn-secondary">🚪 Logout</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Welcome Card -->
+    <div class="welcome-card">
+        <div class="welcome-content">
+            <h3>👋 Welcome back, Admin!</h3>
+            <p>Manage memberships, search records, and view analytics all in one place.</p>
+        </div>
+        <div class="quick-stats">
+            <div class="stat-item">
+                <div class="stat-icon">👥</div>
+                <div class="stat-label">Manage</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-icon">🔍</div>
+                <div class="stat-label">Search</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-icon">📊</div>
+                <div class="stat-label">Analyze</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="action-buttons-grid">
+        <button onclick="toggle('add')" class="action-card">
+            <div class="action-icon">➕</div>
+            <h4>Add Member</h4>
+            <p>Register a new society member</p>
+        </button>
+        <button onclick="toggle('find_id')" class="action-card">
+            <div class="action-icon">🔍</div>
+            <h4>Find by Student ID</h4>
+            <p>Search for a specific student</p>
+        </button>
+        <button onclick="toggle('find_society')" class="action-card">
+            <div class="action-icon">🏢</div>
+            <h4>Find by Society</h4>
+            <p>View all members of a society</p>
+        </button>
+    </div>
+
+    <!-- Add Member Form -->
+    <div id="add" class="form-section {% if message and not edit_member and not results %} {% else %}hidden{% endif %}">
+        <div class="form-header">
+            <h3>➕ Add New Member</h3>
+            <p>Fill in the details below to register a new member</p>
+        </div>
+        <form method="post">
+            <input type="hidden" name="action" value="add">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>First Name</label>
+                    <input name="first_name" placeholder="Enter first name" required>
+                </div>
+                <div class="form-group">
+                    <label>Last Name</label>
+                    <input name="last_name" placeholder="Enter last name" required>
+                </div>
+                <div class="form-group">
+                    <label>Gender</label>
+                    <input name="gender" placeholder="e.g., Male, Female, Other" required>
+                </div>
+                <div class="form-group">
+                    <label>Student ID</label>
+                    <input name="student_id" placeholder="e.g., S12345" required>
+                </div>
+                <div class="form-group">
+                    <label>Society</label>
+                    <select name="society" required>
+                        <option value="" disabled selected>Select Society</option>
+                        {% for s in societies %}
+                        <option>{{s}}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Date Joined</label>
+                    <input type="date" name="date_joined" required>
+                </div>
+                <div class="form-group">
+                    <label>Position</label>
+                    <select name="position" required>
+                        <option value="" disabled selected>Select Position</option>
+                        {% for p in positions %}
+                        <option>{{p}}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-success btn-large">✅ Add Member</button>
+                <button type="button" class="btn btn-secondary btn-large" onclick="toggle('add')">❌ Cancel</button>
+            </div>
+        </form>
+
+        {% if message and not edit_member and not results %}
+        <div class="message {% if 'successfully' in message %}success{% else %}error{% endif %}">
+            <span class="message-icon">{% if 'successfully' in message %}✅{% else %}❌{% endif %}</span>
+            <span>{{message}}</span>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Find by Student ID Form -->
+    <div id="find_id" class="form-section hidden">
+        <div class="form-header">
+            <h3>🔍 Search by Student ID</h3>
+            <p>Enter a student ID to find their membership details</p>
+        </div>
+        <form method="post">
+            <input type="hidden" name="action" value="find_id">
+            <div class="search-input-group">
+                <input name="student_id" placeholder="Enter Student ID (e.g., S12345)" required>
+                <button type="submit" class="btn btn-primary">🔍 Search</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Find by Society Form -->
+    <div id="find_society" class="form-section hidden">
+        <div class="form-header">
+            <h3>🏢 Search by Society</h3>
+            <p>Select a society to view all its members</p>
+        </div>
+        <form method="post">
+            <input type="hidden" name="action" value="find_society">
+            <div class="search-input-group">
+                <select name="society" required>
+                    <option value="" disabled selected>Select Society</option>
+                    {% for s in societies %}
+                    <option>{{s}}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-primary">🔍 Search</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Edit Member Form -->
+    {% if edit_member %}
+    <div class="edit-form">
+        <div class="form-header">
+            <h3>✏️ Update Member Information</h3>
+            <p>Modify the member details below (Student ID cannot be changed)</p>
+        </div>
+        <form method="post">
+            <input type="hidden" name="action" value="update">
+            <input type="hidden" name="last_search_type" value="{{last_search_type}}">
+            <input type="hidden" name="last_search_value" value="{{last_search_value}}">
+            
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Student ID <span class="readonly-badge">Read-only</span></label>
+                    <input type="text" name="student_id" value="{{edit_member[4]}}" readonly required>
+                </div>
+                <div class="form-group">
+                    <label>First Name</label>
+                    <input name="first_name" value="{{edit_member[1]}}" required>
+                </div>
+                <div class="form-group">
+                    <label>Last Name</label>
+                    <input name="last_name" value="{{edit_member[2]}}" required>
+                </div>
+                <div class="form-group">
+                    <label>Gender</label>
+                    <input name="gender" value="{{edit_member[3]}}" required>
+                </div>
+                <div class="form-group">
+                    <label>Society</label>
+                    <select name="society" required>
+                    {% for s in societies %}
+                        <option {% if s == edit_member[5] %}selected{% endif %}>{{s}}</option>
+                    {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Date Joined</label>
+                    <input type="date" name="date_joined" value="{{edit_member[6]}}" required>
+                </div>
+                <div class="form-group">
+                    <label>Position</label>
+                    <select name="position" required>
+                    {% for p in positions %}
+                        <option {% if p == edit_member[7] %}selected{% endif %}>{{p}}</option>
+                    {% endfor %}
+                    </select>
+                </div>
+            </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="btn btn-success btn-large">💾 Update Member</button>
+                <a href="/home"><button type="button" class="btn btn-secondary btn-large">❌ Cancel</button></a>
+            </div>
+        </form>
+        
+        {% if message %}
+        <div class="message {% if 'successfully' in message %}success{% else %}error{% endif %}">
+            <span class="message-icon">{% if 'successfully' in message %}✅{% else %}❌{% endif %}</span>
+            <span>{{message}}</span>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Results Table -->
+    {% if results %}
+    <div class="table-container">
+        <div class="results-header">
+            <div>
+                <h3>📊 Search Results</h3>
+                <p class="results-count">Found {{results|length}} member{% if results|length != 1 %}s{% endif %}</p>
+            </div>
+            <div class="sort-controls">
+                <label for="sortBy">Sort by:</label>
+                <select id="sortBy" onchange="sortTable(this.value)">
+                    <option value="">Default Order</option>
+                    <option value="name">Name (A-Z)</option>
+                    <option value="gender">Gender</option>
+                    <option value="position-asc">Position (A-Z)</option>
+                    <option value="position-desc">Position (Z-A)</option>
+                </select>
+            </div>
+        </div>
+        <div class="table-wrapper">
+            <table id="resultsTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Gender</th>
+                        <th>Society</th>
+                        <th>Position</th>
+                        <th>Student ID</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for r in results %}
+                    <tr>
+                        <td><span class="table-badge">{{r[0]}}</span></td>
+                        <td class="name-cell">
+                            <div class="member-avatar">{{r[1][0]}}{{r[2][0]}}</div>
+                            <span>{{r[1]}} {{r[2]}}</span>
+                        </td>
+                        <td>{{r[3]}}</td>
+                        <td><span class="society-badge">{{r[5]}}</span></td>
+                        <td><span class="position-badge">{{r[7]}}</span></td>
+                        <td><code class="student-id">{{r[4]}}</code></td>
+                        <td>
+                            <div class="action-buttons">
+                                <form method="post" style="display:inline; margin: 0;">
+                                    <input type="hidden" name="action" value="edit">
+                                    <input type="hidden" name="student_id" value="{{r[4]}}">
+                                    <input type="hidden" name="last_search_type" value="{{last_search_type}}">
+                                    <input type="hidden" name="last_search_value" value="{{last_search_value}}">
+                                    <button type="submit" class="edit-btn" title="Edit member">✏️</button>
+                                </form>
+                                <form id="delete-form-{{r[4]}}" method="post" style="display:inline; margin: 0;">
+                                    <input type="hidden" name="action" value="delete">
+                                    <input type="hidden" name="student_id" value="{{r[4]}}">
+                                    <input type="hidden" name="last_search_type" value="{{last_search_type}}">
+                                    <input type="hidden" name="last_search_value" value="{{last_search_value}}">
+                                    <button type="button" class="delete-btn" onclick="confirmDelete('{{r[4]}}')" title="Delete member">🗑️</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Message Display (for operations without results) -->
+    {% if message and not edit_member and results %}
+    <div class="message {% if 'successfully' in message %}success{% else %}error{% endif %}">
+        <span class="message-icon">{% if 'successfully' in message %}✅{% else %}❌{% endif %}</span>
+        <span>{{message}}</span>
+    </div>
+    {% endif %}
+
+</div>
+
+</body>
+</html>
